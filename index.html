@@ -1,0 +1,1586 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>نظام المؤثرات الشهرية</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700&display=swap');
+
+  :root {
+    --primary: #1a56db;
+    --primary-dark: #1e429f;
+    --primary-light: #e8f0fe;
+    --success: #0e9f6e;
+    --success-light: #def7ec;
+    --danger: #e02424;
+    --danger-light: #fde8e8;
+    --warning: #c27803;
+    --warning-light: #fdf6b2;
+    --info: #3f83f8;
+    --info-light: #e1effe;
+    --gray-50: #f9fafb;
+    --gray-100: #f3f4f6;
+    --gray-200: #e5e7eb;
+    --gray-300: #d1d5db;
+    --gray-400: #9ca3af;
+    --gray-500: #6b7280;
+    --gray-600: #4b5563;
+    --gray-700: #374151;
+    --gray-800: #1f2937;
+    --gray-900: #111827;
+    --radius: 10px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+    --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -1px rgba(0,0,0,0.06);
+    --sidebar-w: 240px;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    font-family: 'Cairo', sans-serif;
+    background: var(--gray-50);
+    color: var(--gray-800);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  /* ===== LOGIN ===== */
+  #login-screen {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, #1a56db 0%, #0e9f6e 100%);
+  }
+
+  .login-card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 40px;
+    width: 100%;
+    max-width: 400px;
+    box-shadow: var(--shadow-md);
+  }
+
+  .login-logo {
+    text-align: center;
+    margin-bottom: 28px;
+  }
+
+  .login-logo h1 {
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--primary);
+  }
+
+  .login-logo p {
+    color: var(--gray-500);
+    font-size: 13px;
+    margin-top: 4px;
+  }
+
+  /* ===== LAYOUT ===== */
+  #app { display: none; min-height: 100vh; }
+
+  .sidebar {
+    position: fixed;
+    top: 0; right: 0;
+    width: var(--sidebar-w);
+    height: 100vh;
+    background: #fff;
+    border-left: 1px solid var(--gray-200);
+    display: flex;
+    flex-direction: column;
+    z-index: 100;
+    overflow-y: auto;
+  }
+
+  .sidebar-header {
+    padding: 20px 16px 16px;
+    border-bottom: 1px solid var(--gray-100);
+  }
+
+  .sidebar-header h2 {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--primary);
+  }
+
+  .sidebar-header p {
+    font-size: 11px;
+    color: var(--gray-400);
+    margin-top: 2px;
+  }
+
+  .nav-section {
+    padding: 12px 8px 4px;
+  }
+
+  .nav-section-title {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--gray-400);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 0 8px;
+    margin-bottom: 4px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    color: var(--gray-600);
+    font-size: 13px;
+    font-weight: 500;
+    transition: all 0.15s;
+    margin-bottom: 1px;
+  }
+
+  .nav-item:hover { background: var(--gray-50); color: var(--gray-900); }
+  .nav-item.active { background: var(--primary-light); color: var(--primary); }
+  .nav-item svg { width: 17px; height: 17px; flex-shrink: 0; }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 16px;
+    border-top: 1px solid var(--gray-100);
+  }
+
+  .user-badge {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .user-avatar {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    background: var(--primary-light);
+    color: var(--primary);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+
+  .user-info { flex: 1; min-width: 0; }
+  .user-name { font-size: 13px; font-weight: 600; color: var(--gray-800); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .user-role { font-size: 11px; color: var(--gray-400); }
+
+  .main {
+    margin-right: var(--sidebar-w);
+    padding: 24px;
+    min-height: 100vh;
+  }
+
+  /* ===== FORMS ===== */
+  .page-header {
+    margin-bottom: 24px;
+  }
+
+  .page-header h1 {
+    font-size: 20px;
+    font-weight: 700;
+    color: var(--gray-900);
+  }
+
+  .page-header p {
+    color: var(--gray-500);
+    font-size: 13px;
+    margin-top: 2px;
+  }
+
+  .card {
+    background: #fff;
+    border-radius: var(--radius);
+    border: 1px solid var(--gray-200);
+    padding: 20px;
+    margin-bottom: 20px;
+    box-shadow: var(--shadow);
+  }
+
+  .card-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--gray-800);
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--gray-100);
+  }
+
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 14px;
+    margin-bottom: 16px;
+  }
+
+  .form-group label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--gray-600);
+    margin-bottom: 5px;
+  }
+
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid var(--gray-300);
+    border-radius: 8px;
+    font-family: 'Cairo', sans-serif;
+    font-size: 13px;
+    color: var(--gray-800);
+    background: #fff;
+    transition: border-color 0.15s;
+    outline: none;
+  }
+
+  .form-group input:focus,
+  .form-group select:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(26,86,219,0.1);
+  }
+
+  /* ===== BUTTONS ===== */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 9px 18px;
+    border-radius: 8px;
+    font-family: 'Cairo', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    transition: all 0.15s;
+  }
+
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-dark); }
+  .btn-success { background: var(--success); color: #fff; }
+  .btn-success:hover { background: #057a55; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-outline {
+    background: transparent;
+    border: 1px solid var(--gray-300);
+    color: var(--gray-700);
+  }
+  .btn-outline:hover { background: var(--gray-50); }
+  .btn-sm { padding: 5px 12px; font-size: 12px; }
+
+  /* ===== ATTENDANCE GRID ===== */
+  .att-table-wrap { overflow-x: auto; }
+
+  .att-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    min-width: 900px;
+  }
+
+  .att-table th {
+    background: var(--gray-50);
+    padding: 8px 6px;
+    text-align: center;
+    font-weight: 600;
+    color: var(--gray-600);
+    border: 1px solid var(--gray-200);
+    white-space: nowrap;
+    font-size: 11px;
+  }
+
+  .att-table td {
+    padding: 6px 4px;
+    border: 1px solid var(--gray-200);
+    text-align: center;
+    vertical-align: middle;
+  }
+
+  .att-table tr:hover td { background: var(--gray-50); }
+
+  .emp-info { text-align: right !important; padding: 6px 10px !important; }
+  .emp-name { font-weight: 600; color: var(--gray-800); }
+  .emp-role { font-size: 10px; color: var(--gray-400); }
+
+  .day-cell select {
+    width: 34px;
+    padding: 3px 2px;
+    border: 1px solid var(--gray-300);
+    border-radius: 4px;
+    font-size: 11px;
+    font-family: 'Cairo', sans-serif;
+    text-align: center;
+    background: #fff;
+    cursor: pointer;
+  }
+
+  .day-cell select.p { background: #dcfce7; border-color: #86efac; color: #166534; }
+  .day-cell select.o { background: #fef9c3; border-color: #fde047; color: #854d0e; }
+  .day-cell select.v { background: #dbeafe; border-color: #93c5fd; color: #1e40af; }
+  .day-cell select.h { background: #ede9fe; border-color: #c4b5fd; color: #4c1d95; }
+  .day-cell select.m { background: #e0f2fe; border-color: #7dd3fc; color: #0c4a6e; }
+  .day-cell select.s { background: #ffedd5; border-color: #fdba74; color: #7c2d12; }
+  .day-cell select.a { background: #fee2e2; border-color: #fca5a5; color: #7f1d1d; }
+  .day-cell select.x { background: #f3f4f6; border-color: #9ca3af; color: #1f2937; }
+
+  .total-cell {
+    font-weight: 700;
+    font-size: 12px;
+    background: var(--gray-50);
+  }
+
+  /* ===== SUMMARY STATS ===== */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .stat-card {
+    background: #fff;
+    border: 1px solid var(--gray-200);
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+  }
+
+  .stat-label {
+    font-size: 11px;
+    color: var(--gray-500);
+    margin-bottom: 4px;
+  }
+
+  .stat-val {
+    font-size: 22px;
+    font-weight: 700;
+  }
+
+  .stat-val.green { color: var(--success); }
+  .stat-val.blue { color: var(--primary); }
+  .stat-val.red { color: var(--danger); }
+  .stat-val.amber { color: var(--warning); }
+
+  /* ===== BADGE ===== */
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .badge-blue { background: var(--info-light); color: var(--primary); }
+  .badge-green { background: var(--success-light); color: #065f46; }
+  .badge-red { background: var(--danger-light); color: #9b1c1c; }
+  .badge-amber { background: var(--warning-light); color: #723b13; }
+  .badge-gray { background: var(--gray-100); color: var(--gray-600); }
+
+  /* ===== TABLE ===== */
+  .data-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .data-table th { background: var(--gray-50); padding: 10px 14px; text-align: right; font-weight: 600; color: var(--gray-600); border-bottom: 1px solid var(--gray-200); white-space: nowrap; font-size: 12px; }
+  .data-table td { padding: 10px 14px; border-bottom: 1px solid var(--gray-100); color: var(--gray-700); }
+  .data-table tr:last-child td { border-bottom: none; }
+  .data-table tr:hover td { background: var(--gray-50); }
+
+  /* ===== TOAST ===== */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--gray-900);
+    color: #fff;
+    padding: 12px 24px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 500;
+    z-index: 9999;
+    display: none;
+    box-shadow: var(--shadow-md);
+  }
+  .toast.show { display: block; animation: fadeInUp 0.3s; }
+  .toast.success { background: var(--success); }
+  .toast.error { background: var(--danger); }
+
+  @keyframes fadeInUp {
+    from { opacity: 0; transform: translateX(-50%) translateY(10px); }
+    to { opacity: 1; transform: translateX(-50%) translateY(0); }
+  }
+
+  /* ===== CONFIG BANNER ===== */
+  .config-banner {
+    background: #fff3cd;
+    border: 1px solid #ffc107;
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    display: none;
+  }
+
+  .config-banner.show { display: block; }
+  .config-banner h3 { font-size: 14px; font-weight: 700; color: #856404; margin-bottom: 8px; }
+  .config-banner p { font-size: 12px; color: #664d03; margin-bottom: 10px; }
+  .config-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  /* ===== LEGEND ===== */
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    color: var(--gray-600);
+  }
+
+  .legend-dot {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 700;
+  }
+
+  /* ===== RESPONSIVE ===== */
+  @media (max-width: 768px) {
+    .sidebar { width: 200px; }
+    .main { margin-right: 200px; padding: 16px; }
+    .stats-grid { grid-template-columns: repeat(4, 1fr); }
+  }
+
+  .hidden { display: none !important; }
+  .flex { display: flex; }
+  .items-center { align-items: center; }
+  .justify-between { justify-content: space-between; }
+  .gap-2 { gap: 8px; }
+  .gap-3 { gap: 12px; }
+  .mb-4 { margin-bottom: 16px; }
+  .mt-2 { margin-top: 8px; }
+  .text-sm { font-size: 12px; }
+  .text-muted { color: var(--gray-500); }
+</style>
+</head>
+<body>
+
+<!-- ===== CONFIG SETUP ===== -->
+<div id="setup-screen" style="min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#1a56db,#0e9f6e)">
+  <div class="login-card" style="max-width:480px">
+    <div class="login-logo">
+      <h1>⚙️ إعداد الاتصال</h1>
+      <p>أدخل بيانات مشروع Supabase الخاص بك</p>
+    </div>
+    <div class="form-group" style="margin-bottom:14px">
+      <label>Supabase URL</label>
+      <input type="text" id="cfg-url" placeholder="https://xxxx.supabase.co">
+    </div>
+    <div class="form-group" style="margin-bottom:20px">
+      <label>Supabase Anon Key</label>
+      <input type="text" id="cfg-key" placeholder="eyJhbGciOiJIUzI1NiIs...">
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="saveConfig()">حفظ والمتابعة</button>
+    <p style="font-size:11px;color:var(--gray-400);text-align:center;margin-top:12px">
+      ستجد هذه البيانات في: Project Settings → API في Supabase
+    </p>
+    <div style="margin-top:16px;padding:12px;background:var(--gray-50);border-radius:8px;font-size:11px;color:var(--gray-600)">
+      <strong>الخطوات:</strong><br>
+      1. اذهب إلى supabase.com وأنشئ مشروع مجاني<br>
+      2. انسخ URL و Anon Key من Project Settings → API<br>
+      3. نفّذ SQL الجداول (موجود في الملف README)
+    </div>
+  </div>
+</div>
+
+<!-- ===== LOGIN SCREEN ===== -->
+<div id="login-screen" style="display:none">
+  <div class="login-card">
+    <div class="login-logo">
+      <div style="width:56px;height:56px;background:var(--primary-light);border-radius:14px;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:26px">📋</div>
+      <h1>نظام المؤثرات الشهرية</h1>
+      <p>تسجيل الدخول للمتابعة</p>
+    </div>
+    <div class="form-group" style="margin-bottom:14px">
+      <label>البريد الإلكتروني</label>
+      <input type="email" id="login-email" placeholder="admin@company.com" value="admin@company.com">
+    </div>
+    <div class="form-group" style="margin-bottom:20px">
+      <label>كلمة المرور</label>
+      <input type="password" id="login-pass" placeholder="••••••••" value="123456">
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="doLogin()">تسجيل الدخول</button>
+    <div id="login-error" style="color:var(--danger);font-size:12px;text-align:center;margin-top:10px;display:none"></div>
+    <div style="margin-top:20px;padding:12px;background:var(--gray-50);border-radius:8px;font-size:11px;color:var(--gray-500);text-align:center">
+      Demo: admin@company.com / 123456
+    </div>
+  </div>
+</div>
+
+<!-- ===== MAIN APP ===== -->
+<div id="app">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h2>📋 المؤثرات الشهرية</h2>
+      <p id="sidebar-project">مشروع</p>
+    </div>
+
+    <nav class="nav-section">
+      <div class="nav-section-title">الرئيسية</div>
+      <div class="nav-item active" onclick="showPage('dashboard')" data-page="dashboard">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        لوحة التحكم
+      </div>
+    </nav>
+
+    <nav class="nav-section" id="nav-hr">
+      <div class="nav-section-title">إدخال البيانات</div>
+      <div class="nav-item" onclick="showPage('attendance')" data-page="attendance">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+        إدخال الحضور
+      </div>
+      <div class="nav-item" onclick="showPage('employees')" data-page="employees">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        الموظفين
+      </div>
+    </nav>
+
+    <nav class="nav-section">
+      <div class="nav-section-title">التقارير</div>
+      <div class="nav-item" onclick="showPage('monthly')" data-page="monthly">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        ملخص شهري
+      </div>
+      <div class="nav-item" onclick="showPage('reports')" data-page="reports">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        تصدير وطباعة
+      </div>
+    </nav>
+
+    <nav class="nav-section" id="nav-admin">
+      <div class="nav-section-title">الإدارة</div>
+      <div class="nav-item" onclick="showPage('users')" data-page="users">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        إعدادات
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <div class="user-badge">
+        <div class="user-avatar" id="user-avatar">A</div>
+        <div class="user-info">
+          <div class="user-name" id="user-name">المستخدم</div>
+          <div class="user-role" id="user-role-display">دور</div>
+        </div>
+        <button onclick="doLogout()" style="background:none;border:none;cursor:pointer;color:var(--gray-400);font-size:18px" title="تسجيل الخروج">⏻</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main">
+
+    <!-- DASHBOARD -->
+    <div id="page-dashboard">
+      <div class="page-header">
+        <h1>لوحة التحكم</h1>
+        <p id="dash-subtitle">مرحباً — يمكنك الاطلاع على ملخص الشهر الحالي</p>
+      </div>
+
+      <div class="stats-grid" id="dash-stats">
+        <div class="stat-card">
+          <div class="stat-label">إجمالي الموظفين</div>
+          <div class="stat-val blue" id="stat-total">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">أيام حضور P</div>
+          <div class="stat-val green" id="stat-p">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">غياب X</div>
+          <div class="stat-val red" id="stat-x">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">إجازة بالخصم A</div>
+          <div class="stat-val amber" id="stat-a">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">مأمورية M</div>
+          <div class="stat-val blue" id="stat-m">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">مرضي S</div>
+          <div class="stat-val amber" id="stat-s">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">سنوية V</div>
+          <div class="stat-val blue" id="stat-v">—</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">رسمية H</div>
+          <div class="stat-val blue" id="stat-h">—</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="flex items-center justify-between mb-4">
+          <div class="card-title" style="margin:0;border:0;padding:0">آخر السجلات</div>
+          <div class="flex gap-2">
+            <select id="dash-month" class="form-group" style="padding:6px 10px;border:1px solid var(--gray-300);border-radius:8px;font-family:'Cairo',sans-serif">
+              <option value="1">يناير</option><option value="2">فبراير</option><option value="3">مارس</option>
+              <option value="4">أبريل</option><option value="5">مايو</option><option value="6">يونيو</option>
+              <option value="7">يوليو</option><option value="8">أغسطس</option><option value="9">سبتمبر</option>
+              <option value="10">أكتوبر</option><option value="11">نوفمبر</option><option value="12">ديسمبر</option>
+            </select>
+            <input type="number" id="dash-year" value="2026" min="2020" max="2030" style="width:80px;padding:6px 10px;border:1px solid var(--gray-300);border-radius:8px;font-family:'Cairo',sans-serif">
+            <button class="btn btn-outline btn-sm" onclick="loadDashboard()">تحديث</button>
+          </div>
+        </div>
+        <div id="dash-table-wrap">
+          <p style="color:var(--gray-400);text-align:center;padding:30px;font-size:13px">لا توجد بيانات — أضف موظفين وادخل الحضور أولاً</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- EMPLOYEES -->
+    <div id="page-employees" class="hidden">
+      <div class="page-header flex items-center justify-between">
+        <div>
+          <h1>الموظفين</h1>
+          <p>إدارة بيانات الموظفين</p>
+        </div>
+        <button class="btn btn-primary" onclick="toggleAddEmployee()">+ إضافة موظف</button>
+      </div>
+
+      <div class="card hidden" id="add-emp-form">
+        <div class="card-title">بيانات الموظف الجديد</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>الكود *</label>
+            <input type="text" id="emp-code" placeholder="م0189">
+          </div>
+          <div class="form-group">
+            <label>الاسم الكامل *</label>
+            <input type="text" id="emp-name" placeholder="محمد أحمد علي">
+          </div>
+          <div class="form-group">
+            <label>الوظيفة</label>
+            <input type="text" id="emp-job" placeholder="مهندس مدني">
+          </div>
+          <div class="form-group">
+            <label>الموقع</label>
+            <select id="emp-site">
+              <option value="">اختر الموقع</option>
+              <option>تطوير الدائرى الاقليمى</option>
+              <option>كباري محور الامل و مستقبل سيتي</option>
+              <option>امتداد محور الضبعة -السلوم</option>
+              <option>خلاطة الدائري الإقليمي</option>
+              <option>كسارة الضبعة</option>
+              <option>مطار الأقصر</option>
+              <option>الصيانة</option>
+              <option>مدرسة رمسيس</option>
+              <option>عمارات المنصورة - بريتي هاوس</option>
+              <option>محطة مياه الفيوم</option>
+              <option>العقال البحري - أسيوط</option>
+              <option>مصنع الفلنكات</option>
+              <option>الأوتوستراد - 15 مايو</option>
+              <option>ربط القاهرة الجديدة بالاوسطي</option>
+              <option>المعادي م3</option>
+              <option>خلاطة محور 26 يوليو</option>
+              <option>الإدارة</option>
+              <option>السويس ( بريتي هاوس )</option>
+              <option>اعمال تطوير وتوسعة وصلة الضبعة</option>
+              <option>جهاز بدر ( بريتي هاوس )</option>
+              <option>عمارات اللؤلؤة</option>
+              <option>شبرا الخيمة / بريتي هاوس</option>
+              <option>طرق الاسكان الاجتماعي- كفر الحمام</option>
+              <option>خلاطة الضبعة</option>
+              <option>طاقم الأسفلت / مواقع</option>
+              <option>غاز الدلتا</option>
+              <option>طاقم الأسفلت / البوليفارد</option>
+              <option>طريق الوزارة / مطار القاهرة (المصرية للمطارات)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>الحالة الوظيفية</label>
+            <select id="emp-status">
+              <option value="منتظم">منتظم</option>
+              <option value="تعيين جديد">تعيين جديد</option>
+              <option value="انتداب">انتداب</option>
+              <option value="نقل">نقل</option>
+              <option value="استقالة">استقالة</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>المشروع</label>
+            <input type="text" id="emp-project" placeholder="محور الإقليمي">
+          </div>
+          <div class="form-group">
+            <label>رصيد الإجازات السنوية</label>
+            <input type="number" id="emp-leave" value="21" min="0">
+          </div>
+        </div>
+        <div class="flex gap-2">
+          <button class="btn btn-success" onclick="addEmployee()">حفظ الموظف</button>
+          <button class="btn btn-outline" onclick="toggleAddEmployee()">إلغاء</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="flex items-center justify-between mb-4">
+          <div class="card-title" style="margin:0;border:0;padding:0">قائمة الموظفين</div>
+          <input type="text" id="emp-search" placeholder="بحث باسم أو كود..." style="padding:7px 12px;border:1px solid var(--gray-300);border-radius:8px;font-family:'Cairo',sans-serif;width:220px" oninput="filterEmployees()">
+        </div>
+        <div style="overflow-x:auto">
+          <table class="data-table" id="emp-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>الكود</th>
+                <th>الاسم</th>
+                <th>الوظيفة</th>
+                <th>الموقع</th>
+                <th>الحالة</th>
+                <th>رصيد الإجازات</th>
+                <th>إجراءات</th>
+              </tr>
+            </thead>
+            <tbody id="emp-tbody">
+              <tr><td colspan="8" style="text-align:center;padding:30px;color:var(--gray-400)">جاري التحميل...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ATTENDANCE -->
+    <div id="page-attendance" class="hidden">
+      <div class="page-header">
+        <h1>إدخال الحضور</h1>
+        <p>تسجيل المؤثرات اليومية للموظفين</p>
+      </div>
+
+      <div class="card">
+        <div class="flex items-center gap-3 mb-4" style="flex-wrap:wrap">
+          <div class="form-group" style="margin:0;flex:0 0 auto">
+            <label style="margin-bottom:3px">الشهر</label>
+            <select id="att-month" onchange="loadAttendance()">
+              <option value="1">يناير</option><option value="2">فبراير</option><option value="3">مارس</option>
+              <option value="4">أبريل</option><option value="5">مايو</option><option value="6">يونيو</option>
+              <option value="7">يوليو</option><option value="8">أغسطس</option><option value="9">سبتمبر</option>
+              <option value="10">أكتوبر</option><option value="11">نوفمبر</option><option value="12">ديسمبر</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin:0;flex:0 0 auto">
+            <label style="margin-bottom:3px">السنة</label>
+            <input type="number" id="att-year" value="2026" min="2020" max="2030" style="width:90px" onchange="loadAttendance()">
+          </div>
+          <div class="form-group" style="margin:0;flex:0 0 auto">
+            <label style="margin-bottom:3px">الموقع</label>
+            <select id="att-site" onchange="loadAttendance()" style="min-width:200px">
+              <option value="">-- كل المواقع --</option>
+            </select>
+          </div>
+          <div style="margin-top:18px">
+            <button class="btn btn-success" onclick="saveAllAttendance()">💾 حفظ الكل</button>
+          </div>
+        </div>
+
+        <div class="legend">
+          <div class="legend-item"><div class="legend-dot" style="background:#dcfce7;color:#166534">P</div> حضور</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#fef9c3;color:#854d0e">O</div> راحة</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#dbeafe;color:#1e40af">V</div> إجازة سنوية</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#ede9fe;color:#4c1d95">H</div> رسمية</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#e0f2fe;color:#0c4a6e">M</div> مأمورية</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#ffedd5;color:#7c2d12">S</div> مرضي</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#fee2e2;color:#7f1d1d">A</div> بالخصم</div>
+          <div class="legend-item"><div class="legend-dot" style="background:#f3f4f6;color:#1f2937">X</div> غياب</div>
+        </div>
+
+        <div class="att-table-wrap" id="att-table-wrap">
+          <p style="color:var(--gray-400);text-align:center;padding:30px;font-size:13px">اختر الشهر والموقع لعرض الموظفين</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- MONTHLY SUMMARY -->
+    <div id="page-monthly" class="hidden">
+      <div class="page-header">
+        <h1>الملخص الشهري</h1>
+        <p>إجماليات المؤثرات لكل موظف</p>
+      </div>
+
+      <div class="card">
+        <div class="flex items-center gap-3 mb-4" style="flex-wrap:wrap">
+          <div class="form-group" style="margin:0">
+            <label style="margin-bottom:3px">الشهر</label>
+            <select id="sum-month">
+              <option value="1">يناير</option><option value="2">فبراير</option><option value="3">مارس</option>
+              <option value="4">أبريل</option><option value="5">مايو</option><option value="6">يونيو</option>
+              <option value="7">يوليو</option><option value="8">أغسطس</option><option value="9">سبتمبر</option>
+              <option value="10">أكتوبر</option><option value="11">نوفمبر</option><option value="12">ديسمبر</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin:0">
+            <label style="margin-bottom:3px">السنة</label>
+            <input type="number" id="sum-year" value="2026" min="2020" max="2030" style="width:90px">
+          </div>
+          <div class="form-group" style="margin:0">
+            <label style="margin-bottom:3px">الموقع</label>
+            <select id="sum-site" style="min-width:200px">
+              <option value="">-- كل المواقع --</option>
+            </select>
+          </div>
+          <div style="margin-top:18px">
+            <button class="btn btn-primary" onclick="loadSummary()">عرض الملخص</button>
+          </div>
+        </div>
+
+        <div id="summary-wrap">
+          <p style="color:var(--gray-400);text-align:center;padding:30px;font-size:13px">اضغط "عرض الملخص" لتحميل البيانات</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- REPORTS -->
+    <div id="page-reports" class="hidden">
+      <div class="page-header">
+        <h1>تصدير وطباعة</h1>
+        <p>تصدير بيانات الحضور بصيغ مختلفة</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">اختيارات التصدير</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>الشهر</label>
+            <select id="rep-month">
+              <option value="1">يناير</option><option value="2">فبراير</option><option value="3">مارس</option>
+              <option value="4">أبريل</option><option value="5">مايو</option><option value="6">يونيو</option>
+              <option value="7">يوليو</option><option value="8">أغسطس</option><option value="9">سبتمبر</option>
+              <option value="10">أكتوبر</option><option value="11">نوفمبر</option><option value="12">ديسمبر</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>السنة</label>
+            <input type="number" id="rep-year" value="2026" min="2020" max="2030">
+          </div>
+          <div class="form-group">
+            <label>الموقع</label>
+            <select id="rep-site" style="min-width:180px">
+              <option value="">-- كل المواقع --</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex gap-2 mt-2">
+          <button class="btn btn-success" onclick="exportCSV()">📥 تصدير CSV</button>
+          <button class="btn btn-primary" onclick="printReport()">🖨️ طباعة</button>
+        </div>
+      </div>
+
+      <div id="report-preview" class="card hidden">
+        <div class="card-title">معاينة التقرير</div>
+        <div id="report-content"></div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div id="page-users" class="hidden">
+      <div class="page-header">
+        <h1>الإعدادات</h1>
+        <p>إدارة النظام والمستخدمين</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">إعداد Supabase</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>Supabase URL</label>
+            <input type="text" id="settings-url" placeholder="https://xxxx.supabase.co">
+          </div>
+          <div class="form-group">
+            <label>Anon Key</label>
+            <input type="password" id="settings-key" placeholder="eyJ...">
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="updateConfig()">تحديث الإعدادات</button>
+      </div>
+
+      <div class="card" id="admin-section">
+        <div class="card-title">إنشاء مستخدم جديد</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label>البريد الإلكتروني</label>
+            <input type="email" id="new-user-email" placeholder="hr@company.com">
+          </div>
+          <div class="form-group">
+            <label>كلمة المرور</label>
+            <input type="password" id="new-user-pass" placeholder="••••••••">
+          </div>
+          <div class="form-group">
+            <label>الدور</label>
+            <select id="new-user-role">
+              <option value="hr">HR</option>
+              <option value="manager">مدير</option>
+              <option value="accountant">محاسب</option>
+              <option value="admin">مدير النظام</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>الاسم</label>
+            <input type="text" id="new-user-name" placeholder="اسم المستخدم">
+          </div>
+        </div>
+        <button class="btn btn-success" onclick="createUser()">إنشاء المستخدم</button>
+        <p class="text-sm text-muted mt-2">ملاحظة: يتم إنشاء المستخدمين عبر Supabase Auth</p>
+      </div>
+
+      <div class="card">
+        <div class="card-title">SQL لإنشاء الجداول</div>
+        <p style="font-size:12px;color:var(--gray-500);margin-bottom:12px">انسخ هذا الكود وشغّله في Supabase → SQL Editor</p>
+        <pre id="sql-code" style="background:var(--gray-900);color:#e5e7eb;padding:16px;border-radius:8px;font-size:11px;overflow-x:auto;direction:ltr;line-height:1.6"></pre>
+        <button class="btn btn-outline btn-sm mt-2" onclick="copySql()">نسخ SQL</button>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+const SUPABASE_SQL = `-- ===== نظام المؤثرات الشهرية =====
+-- شغّل هذا في Supabase SQL Editor
+
+-- جدول الموظفين
+create table if not exists employees (
+  id uuid default gen_random_uuid() primary key,
+  code text unique not null,
+  name text not null,
+  job_title text,
+  site text,
+  status text default 'منتظم',
+  project text,
+  annual_leave_balance numeric default 21,
+  annual_leave_used numeric default 0,
+  created_at timestamptz default now()
+);
+
+-- جدول الحضور اليومي
+create table if not exists attendance (
+  id uuid default gen_random_uuid() primary key,
+  employee_id uuid references employees(id) on delete cascade,
+  employee_code text not null,
+  month int not null,
+  year int not null,
+  day_data jsonb default '{}',
+  days_p int default 0,
+  days_o int default 0,
+  days_v int default 0,
+  days_h int default 0,
+  days_m int default 0,
+  days_s int default 0,
+  days_a int default 0,
+  days_x int default 0,
+  total_days int default 0,
+  extra_days int default 0,
+  site text,
+  created_at timestamptz default now(),
+  updated_at timestamptz default now(),
+  unique(employee_code, month, year)
+);
+
+-- جدول المستخدمين والأدوار
+create table if not exists user_roles (
+  id uuid default gen_random_uuid() primary key,
+  user_id uuid references auth.users(id) on delete cascade,
+  email text,
+  full_name text,
+  role text default 'hr' check (role in ('admin','manager','hr','accountant')),
+  created_at timestamptz default now()
+);
+
+-- Row Level Security
+alter table employees enable row level security;
+alter table attendance enable row level security;
+alter table user_roles enable row level security;
+
+-- سياسات الوصول (كل المستخدمين المسجلين)
+create policy "employees_all" on employees for all using (auth.role() = 'authenticated');
+create policy "attendance_all" on attendance for all using (auth.role() = 'authenticated');
+create policy "roles_read" on user_roles for select using (auth.role() = 'authenticated');
+create policy "roles_write" on user_roles for all using (auth.role() = 'authenticated');
+
+-- مستخدم تجريبي (اضبط الدور بعد التسجيل)
+-- أنشئ مستخدماً من Supabase Auth → Add User ثم أضفه هنا:
+-- insert into user_roles (user_id, email, full_name, role)
+-- values ('UUID_من_supabase', 'admin@company.com', 'مدير النظام', 'admin');
+`;
+
+// ===== STATE =====
+let supabase = null;
+let currentUser = null;
+let currentRole = 'hr';
+let employees = [];
+let allEmployees = [];
+
+// ===== CONFIG =====
+function saveConfig() {
+  const url = document.getElementById('cfg-url').value.trim();
+  const key = document.getElementById('cfg-key').value.trim();
+  if (!url || !key) { showToast('أدخل URL و Key', 'error'); return; }
+  localStorage.setItem('sb_url', url);
+  localStorage.setItem('sb_key', key);
+  initSupabase(url, key);
+  document.getElementById('setup-screen').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+}
+
+function updateConfig() {
+  const url = document.getElementById('settings-url').value.trim();
+  const key = document.getElementById('settings-key').value.trim();
+  if (!url || !key) { showToast('أدخل البيانات كاملة', 'error'); return; }
+  localStorage.setItem('sb_url', url);
+  localStorage.setItem('sb_key', key);
+  initSupabase(url, key);
+  showToast('تم تحديث الإعدادات', 'success');
+}
+
+function initSupabase(url, key) {
+  const { createClient } = window.supabase;
+  supabase = createClient(url, key);
+}
+
+// ===== AUTH =====
+async function doLogin() {
+  const email = document.getElementById('login-email').value.trim();
+  const pass = document.getElementById('login-pass').value;
+  if (!supabase) { showToast('لم يتم ضبط Supabase بعد', 'error'); return; }
+  try {
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password: pass });
+    if (error) throw error;
+    currentUser = data.user;
+    await loadUserRole();
+    showApp();
+  } catch(e) {
+    document.getElementById('login-error').textContent = 'خطأ: ' + e.message;
+    document.getElementById('login-error').style.display = 'block';
+  }
+}
+
+async function loadUserRole() {
+  try {
+    const { data } = await supabase.from('user_roles').select('*').eq('user_id', currentUser.id).single();
+    if (data) {
+      currentRole = data.role;
+      document.getElementById('user-name').textContent = data.full_name || currentUser.email;
+      document.getElementById('user-role-display').textContent = { admin: 'مدير النظام', manager: 'مدير', hr: 'HR', accountant: 'محاسب' }[data.role] || data.role;
+      document.getElementById('user-avatar').textContent = (data.full_name || 'U')[0].toUpperCase();
+    } else {
+      currentRole = 'hr';
+      document.getElementById('user-name').textContent = currentUser.email;
+      document.getElementById('user-role-display').textContent = 'HR';
+    }
+  } catch(e) {
+    currentRole = 'admin';
+    document.getElementById('user-name').textContent = currentUser.email;
+    document.getElementById('user-role-display').textContent = 'مدير النظام';
+  }
+}
+
+async function doLogout() {
+  if (supabase) await supabase.auth.signOut();
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('login-screen').style.display = 'flex';
+  currentUser = null;
+}
+
+function showApp() {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  applyRolePermissions();
+  loadSiteOptions();
+  loadEmployees();
+  setCurrentMonth();
+  loadDashboard();
+  showPage('dashboard');
+  document.getElementById('sql-code').textContent = SUPABASE_SQL;
+}
+
+function applyRolePermissions() {
+  if (currentRole === 'accountant') {
+    document.getElementById('nav-hr').style.display = 'none';
+    document.getElementById('nav-admin').style.display = 'none';
+  }
+  if (currentRole !== 'admin') {
+    document.getElementById('admin-section').style.display = 'none';
+  }
+}
+
+function setCurrentMonth() {
+  const now = new Date();
+  const m = now.getMonth() + 1;
+  const y = now.getFullYear();
+  ['att-month','sum-month','rep-month','dash-month'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = m;
+  });
+  ['att-year','sum-year','rep-year','dash-year'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = y;
+  });
+}
+
+// ===== NAVIGATION =====
+function showPage(page) {
+  document.querySelectorAll('[id^="page-"]').forEach(el => el.classList.add('hidden'));
+  document.getElementById('page-' + page).classList.remove('hidden');
+  document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+  document.querySelector(`[data-page="${page}"]`)?.classList.add('active');
+  if (page === 'attendance') loadAttendance();
+  if (page === 'employees') renderEmployees();
+}
+
+// ===== EMPLOYEES =====
+async function loadEmployees() {
+  try {
+    const { data, error } = await supabase.from('employees').select('*').order('code');
+    if (error) throw error;
+    employees = data || [];
+    allEmployees = [...employees];
+    renderEmployees();
+    populateSiteSelects();
+  } catch(e) {
+    employees = [];
+  }
+}
+
+function renderEmployees(list) {
+  const data = list || employees;
+  const tbody = document.getElementById('emp-tbody');
+  if (!data.length) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--gray-400)">لا يوجد موظفون — اضغط "إضافة موظف"</td></tr>';
+    return;
+  }
+  tbody.innerHTML = data.map((e,i) => `
+    <tr>
+      <td style="color:var(--gray-400)">${i+1}</td>
+      <td><strong>${e.code}</strong></td>
+      <td>${e.name}</td>
+      <td style="color:var(--gray-500)">${e.job_title||''}</td>
+      <td><span class="badge badge-blue">${e.site||''}</span></td>
+      <td><span class="badge ${e.status==='منتظم'?'badge-green':'badge-amber'}">${e.status||''}</span></td>
+      <td style="text-align:center">${e.annual_leave_balance||21} يوم</td>
+      <td>
+        ${currentRole !== 'accountant' ? `<button class="btn btn-outline btn-sm" onclick="deleteEmployee('${e.id}','${e.name}')">حذف</button>` : ''}
+      </td>
+    </tr>
+  `).join('');
+}
+
+function filterEmployees() {
+  const q = document.getElementById('emp-search').value.toLowerCase();
+  renderEmployees(employees.filter(e => e.name.toLowerCase().includes(q) || e.code.toLowerCase().includes(q)));
+}
+
+function toggleAddEmployee() {
+  const form = document.getElementById('add-emp-form');
+  form.classList.toggle('hidden');
+}
+
+async function addEmployee() {
+  const code = document.getElementById('emp-code').value.trim();
+  const name = document.getElementById('emp-name').value.trim();
+  if (!code || !name) { showToast('الكود والاسم مطلوبان', 'error'); return; }
+  try {
+    const { error } = await supabase.from('employees').insert({
+      code, name,
+      job_title: document.getElementById('emp-job').value,
+      site: document.getElementById('emp-site').value,
+      status: document.getElementById('emp-status').value,
+      project: document.getElementById('emp-project').value,
+      annual_leave_balance: parseInt(document.getElementById('emp-leave').value) || 21
+    });
+    if (error) throw error;
+    showToast('تم إضافة الموظف بنجاح', 'success');
+    ['emp-code','emp-name','emp-job','emp-project'].forEach(id => document.getElementById(id).value = '');
+    toggleAddEmployee();
+    await loadEmployees();
+  } catch(e) {
+    showToast('خطأ: ' + e.message, 'error');
+  }
+}
+
+async function deleteEmployee(id, name) {
+  if (!confirm(`هل تريد حذف "${name}"؟`)) return;
+  try {
+    const { error } = await supabase.from('employees').delete().eq('id', id);
+    if (error) throw error;
+    showToast('تم الحذف', 'success');
+    await loadEmployees();
+  } catch(e) {
+    showToast('خطأ: ' + e.message, 'error');
+  }
+}
+
+// ===== SITE SELECTS =====
+function populateSiteSelects() {
+  const sites = [...new Set(employees.map(e => e.site).filter(Boolean))].sort();
+  ['att-site','sum-site','rep-site'].forEach(id => {
+    const sel = document.getElementById(id);
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">-- كل المواقع --</option>';
+    sites.forEach(s => sel.innerHTML += `<option value="${s}">${s}</option>`);
+    sel.value = cur;
+  });
+}
+
+async function loadSiteOptions() {
+  await loadEmployees();
+}
+
+// ===== ATTENDANCE =====
+async function loadAttendance() {
+  const month = parseInt(document.getElementById('att-month').value);
+  const year = parseInt(document.getElementById('att-year').value);
+  const site = document.getElementById('att-site').value;
+
+  let emps = employees.filter(e => !site || e.site === site);
+  if (!emps.length) {
+    document.getElementById('att-table-wrap').innerHTML = '<p style="color:var(--gray-400);text-align:center;padding:30px;font-size:13px">لا يوجد موظفون في هذا الموقع</p>';
+    return;
+  }
+
+  const { data: attData } = await supabase.from('attendance')
+    .select('*')
+    .eq('month', month).eq('year', year)
+    .in('employee_code', emps.map(e => e.code));
+
+  const attMap = {};
+  (attData||[]).forEach(a => { attMap[a.employee_code] = a; });
+
+  const daysInMonth = new Date(year, month, 0).getDate();
+  const days = Array.from({length: daysInMonth}, (_,i) => i+1);
+
+  const OPTS = ['P','O','V','H','M','S','A','X'];
+  const optHtml = OPTS.map(o => `<option value="${o}">${o}</option>`).join('');
+
+  let html = `<table class="att-table">
+    <thead>
+      <tr>
+        <th style="text-align:right;min-width:160px">الموظف</th>
+        ${days.map(d => `<th>${d}</th>`).join('')}
+        <th>P</th><th>O</th><th>V</th><th>H</th><th>M</th><th>S</th><th>A</th><th>X</th><th>الإجمالي</th>
+      </tr>
+    </thead>
+    <tbody>`;
+
+  emps.forEach(emp => {
+    const rec = attMap[emp.code];
+    const dayData = rec?.day_data || {};
+    html += `<tr data-emp="${emp.code}">
+      <td class="emp-info">
+        <div class="emp-name">${emp.name}</div>
+        <div class="emp-role">${emp.code} — ${emp.job_title||''}</div>
+      </td>`;
+    days.forEach(d => {
+      const val = dayData[d] || 'P';
+      html += `<td class="day-cell"><select class="day-sel ${val.toLowerCase()}" data-day="${d}" onchange="onDayChange(this,'${emp.code}')">${OPTS.map(o=>`<option value="${o}"${o===val?' selected':''}>${o}</option>`).join('')}</select></td>`;
+    });
+    const tots = { P: rec?.days_p||0, O: rec?.days_o||0, V: rec?.days_v||0, H: rec?.days_h||0, M: rec?.days_m||0, S: rec?.days_s||0, A: rec?.days_a||0, X: rec?.days_x||0 };
+    const total = rec?.total_days || daysInMonth;
+    html += `<td class="total-cell" id="tot-P-${emp.code}">${tots.P}</td>
+             <td class="total-cell" id="tot-O-${emp.code}">${tots.O}</td>
+             <td class="total-cell" id="tot-V-${emp.code}">${tots.V}</td>
+             <td class="total-cell" id="tot-H-${emp.code}">${tots.H}</td>
+             <td class="total-cell" id="tot-M-${emp.code}">${tots.M}</td>
+             <td class="total-cell" id="tot-S-${emp.code}">${tots.S}</td>
+             <td class="total-cell" id="tot-A-${emp.code}">${tots.A}</td>
+             <td class="total-cell" id="tot-X-${emp.code}">${tots.X}</td>
+             <td class="total-cell" id="tot-T-${emp.code}">${total}</td>`;
+    html += '</tr>';
+  });
+
+  html += '</tbody></table>';
+  document.getElementById('att-table-wrap').innerHTML = html;
+}
+
+function onDayChange(sel, empCode) {
+  sel.className = 'day-sel ' + sel.value.toLowerCase();
+  recalcTotals(empCode);
+}
+
+function recalcTotals(empCode) {
+  const row = document.querySelector(`tr[data-emp="${empCode}"]`);
+  if (!row) return;
+  const counts = {P:0,O:0,V:0,H:0,M:0,S:0,A:0,X:0};
+  row.querySelectorAll('.day-sel').forEach(s => { counts[s.value] = (counts[s.value]||0) + 1; });
+  const total = Object.values(counts).reduce((a,b)=>a+b, 0);
+  Object.keys(counts).forEach(k => {
+    const el = document.getElementById(`tot-${k}-${empCode}`);
+    if (el) el.textContent = counts[k];
+  });
+  const tel = document.getElementById(`tot-T-${empCode}`);
+  if (tel) tel.textContent = total;
+}
+
+async function saveAllAttendance() {
+  const month = parseInt(document.getElementById('att-month').value);
+  const year = parseInt(document.getElementById('att-year').value);
+  const site = document.getElementById('att-site').value;
+  const rows = document.querySelectorAll('tr[data-emp]');
+  if (!rows.length) { showToast('لا يوجد بيانات للحفظ', 'error'); return; }
+
+  let saved = 0;
+  for (const row of rows) {
+    const empCode = row.getAttribute('data-emp');
+    const emp = employees.find(e => e.code === empCode);
+    if (!emp) continue;
+    const dayData = {};
+    const counts = {P:0,O:0,V:0,H:0,M:0,S:0,A:0,X:0};
+    row.querySelectorAll('.day-sel').forEach(s => {
+      dayData[s.getAttribute('data-day')] = s.value;
+      counts[s.value] = (counts[s.value]||0) + 1;
+    });
+    const total = Object.values(counts).reduce((a,b)=>a+b,0);
+    const record = {
+      employee_id: emp.id,
+      employee_code: empCode,
+      month, year,
+      day_data: dayData,
+      days_p: counts.P, days_o: counts.O, days_v: counts.V, days_h: counts.H,
+      days_m: counts.M, days_s: counts.S, days_a: counts.A, days_x: counts.X,
+      total_days: total,
+      site: emp.site || site,
+      updated_at: new Date().toISOString()
+    };
+    const { error } = await supabase.from('attendance').upsert(record, { onConflict: 'employee_code,month,year' });
+    if (!error) saved++;
+  }
+
+  showToast(`تم حفظ ${saved} سجل بنجاح`, 'success');
+}
+
+// ===== SUMMARY =====
+async function loadSummary() {
+  const month = parseInt(document.getElementById('sum-month').value);
+  const year = parseInt(document.getElementById('sum-year').value);
+  const site = document.getElementById('sum-site').value;
+
+  let query = supabase.from('attendance').select(`
+    *, employees!inner(name, job_title, site, annual_leave_balance)
+  `).eq('month', month).eq('year', year);
+  if (site) query = query.eq('site', site);
+
+  const { data, error } = await query;
+  if (error) { showToast('خطأ في التحميل: ' + error.message, 'error'); return; }
+
+  const MONTHS = ['','يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+
+  if (!data?.length) {
+    document.getElementById('summary-wrap').innerHTML = '<p style="color:var(--gray-400);text-align:center;padding:30px">لا توجد بيانات لهذا الشهر</p>';
+    return;
+  }
+
+  let html = `<div style="overflow-x:auto"><table class="data-table" style="min-width:700px">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>الكود</th>
+        <th>الاسم</th>
+        <th>P حضور</th>
+        <th>O راحة</th>
+        <th>V سنوية</th>
+        <th>H رسمية</th>
+        <th>M مأمورية</th>
+        <th>S مرضي</th>
+        <th>A بالخصم</th>
+        <th>X غياب</th>
+        <th>الإجمالي</th>
+        <th>الرصيد المتبقي</th>
+      </tr>
+    </thead>
+    <tbody>`;
+
+  data.forEach((r, i) => {
+    const balance = (r.employees?.annual_leave_balance || 21) - (r.days_v || 0);
+    html += `<tr>
+      <td style="color:var(--gray-400)">${i+1}</td>
+      <td><strong>${r.employee_code}</strong></td>
+      <td>${r.employees?.name||''}</td>
+      <td style="color:var(--success);font-weight:600">${r.days_p||0}</td>
+      <td>${r.days_o||0}</td>
+      <td style="color:var(--primary)">${r.days_v||0}</td>
+      <td>${r.days_h||0}</td>
+      <td>${r.days_m||0}</td>
+      <td style="color:var(--warning)">${r.days_s||0}</td>
+      <td style="color:var(--danger)">${r.days_a||0}</td>
+      <td style="color:var(--danger);font-weight:600">${r.days_x||0}</td>
+      <td style="font-weight:700">${r.total_days||0}</td>
+      <td><span class="badge ${balance>5?'badge-green':'badge-red'}">${balance} يوم</span></td>
+    </tr>`;
+  });
+
+  html += '</tbody></table></div>';
+  document.getElementById('summary-wrap').innerHTML = html;
+}
+
+// ===== DASHBOARD =====
+async function loadDashboard() {
+  const month = parseInt(document.getElementById('dash-month').value);
+  const year = parseInt(document.getElementById('dash-year').value);
+
+  document.getElementById('stat-total').textContent = employees.length;
+
+  try {
+    const { data } = await supabase.from('attendance').select('*').eq('month', month).eq('year', year);
+    if (data?.length) {
+      const sum = (k) => data.reduce((a,r) => a + (r[k]||0), 0);
+      document.getElementById('stat-p').textContent = sum('days_p');
+      document.getElementById('stat-x').textContent = sum('days_x');
+      document.getElementById('stat-a').textContent = sum('days_a');
+      document.getElementById('stat-m').textContent = sum('days_m');
+      document.getElementById('stat-s').textContent = sum('days_s');
+      document.getElementById('stat-v').textContent = sum('days_v');
+      document.getElementById('stat-h').textContent = sum('days_h');
+
+      let html = `<div style="overflow-x:auto"><table class="data-table">
+        <thead><tr><th>الكود</th><th>الاسم</th><th>P</th><th>O</th><th>V</th><th>A</th><th>X</th><th>الموقع</th></tr></thead>
+        <tbody>`;
+      data.slice(0,10).forEach(r => {
+        html += `<tr>
+          <td><strong>${r.employee_code}</strong></td>
+          <td>${employees.find(e=>e.code===r.employee_code)?.name||r.employee_code}</td>
+          <td style="color:var(--success)">${r.days_p||0}</td>
+          <td>${r.days_o||0}</td>
+          <td style="color:var(--primary)">${r.days_v||0}</td>
+          <td style="color:var(--danger)">${r.days_a||0}</td>
+          <td style="color:var(--danger);font-weight:600">${r.days_x||0}</td>
+          <td><span class="badge badge-blue">${r.site||''}</span></td>
+        </tr>`;
+      });
+      html += '</tbody></table></div>';
+      document.getElementById('dash-table-wrap').innerHTML = html;
+    }
+  } catch(e) {}
+}
+
+// ===== EXPORT =====
+async function exportCSV() {
+  const month = parseInt(document.getElementById('rep-month').value);
+  const year = parseInt(document.getElementById('rep-year').value);
+  const site = document.getElementById('rep-site').value;
+
+  let query = supabase.from('attendance').select('*').eq('month', month).eq('year', year);
+  if (site) query = query.eq('site', site);
+  const { data } = await query;
+
+  if (!data?.length) { showToast('لا توجد بيانات', 'error'); return; }
+
+  const MONTHS = ['','يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  const header = 'الكود,الاسم,P حضور,O راحة,V سنوية,H رسمية,M مأمورية,S مرضي,A بالخصم,X غياب,الإجمالي,الموقع\n';
+  const rows = data.map(r => {
+    const name = employees.find(e=>e.code===r.employee_code)?.name || '';
+    return [r.employee_code,name,r.days_p,r.days_o,r.days_v,r.days_h,r.days_m,r.days_s,r.days_a,r.days_x,r.total_days,r.site].join(',');
+  }).join('\n');
+
+  const blob = new Blob(['\uFEFF'+header+rows], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `حضور_${MONTHS[month]}_${year}.csv`;
+  a.click();
+  showToast('تم تصدير الملف', 'success');
+}
+
+async function printReport() {
+  const month = parseInt(document.getElementById('rep-month').value);
+  const year = parseInt(document.getElementById('rep-year').value);
+  const site = document.getElementById('rep-site').value;
+  const MONTHS = ['','يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+
+  let query = supabase.from('attendance').select('*').eq('month', month).eq('year', year);
+  if (site) query = query.eq('site', site);
+  const { data } = await query;
+
+  if (!data?.length) { showToast('لا توجد بيانات', 'error'); return; }
+
+  const content = `
+    <html dir="rtl"><head>
+    <style>body{font-family:Arial,sans-serif;font-size:12px}table{width:100%;border-collapse:collapse}th,td{border:1px solid #ccc;padding:6px;text-align:center}th{background:#f3f4f6}h2{text-align:center}</style>
+    </head><body>
+    <h2>بيان المؤثرات الشهرية — ${MONTHS[month]} ${year} ${site?'— '+site:''}</h2>
+    <table>
+      <thead><tr><th>#</th><th>الكود</th><th>الاسم</th><th>P</th><th>O</th><th>V</th><th>H</th><th>M</th><th>S</th><th>A</th><th>X</th><th>الإجمالي</th></tr></thead>
+      <tbody>${data.map((r,i) => `<tr>
+        <td>${i+1}</td><td>${r.employee_code}</td>
+        <td>${employees.find(e=>e.code===r.employee_code)?.name||''}</td>
+        <td>${r.days_p||0}</td><td>${r.days_o||0}</td><td>${r.days_v||0}</td><td>${r.days_h||0}</td>
+        <td>${r.days_m||0}</td><td>${r.days_s||0}</td><td>${r.days_a||0}</td><td>${r.days_x||0}</td>
+        <td>${r.total_days||0}</td></tr>`).join('')}
+      </tbody>
+    </table></body></html>`;
+
+  const w = window.open('', '_blank');
+  w.document.write(content);
+  w.document.close();
+  w.print();
+}
+
+// ===== USERS =====
+async function createUser() {
+  showToast('يرجى إنشاء المستخدم من Supabase Auth → Authentication → Add User', 'error');
+}
+
+function copySql() {
+  navigator.clipboard.writeText(SUPABASE_SQL).then(() => showToast('تم نسخ SQL', 'success'));
+}
+
+// ===== TOAST =====
+function showToast(msg, type = '') {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show ' + type;
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+
+// ===== INIT =====
+window.addEventListener('load', () => {
+  const url = localStorage.getItem('sb_url');
+  const key = localStorage.getItem('sb_key');
+  if (url && key) {
+    initSupabase(url, key);
+    document.getElementById('setup-screen').style.display = 'none';
+    document.getElementById('login-screen').style.display = 'flex';
+    document.getElementById('settings-url').value = url;
+    document.getElementById('settings-key').value = key;
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session) {
+        currentUser = session.user;
+        loadUserRole().then(() => { loadEmployees(); showApp(); });
+      }
+    });
+  }
+  document.getElementById('sql-code').textContent = SUPABASE_SQL;
+  document.getElementById('login-pass').addEventListener('keypress', e => { if(e.key==='Enter') doLogin(); });
+});
+</script>
+</body>
+</html>
